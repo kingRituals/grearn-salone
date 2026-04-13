@@ -1,0 +1,113 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "A user of the platform (Farmer, Buyer, or Logistics Officer)",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["farmer", "buyer", "logistics", "admin"] },
+        "phoneNumber": { "type": "string" },
+        "location": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "rating": { "type": "number" },
+        "ratingCount": { "type": "number" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Crop": {
+      "title": "Crop",
+      "description": "A crop listed by a farmer",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "farmerId": { "type": "string" },
+        "farmerName": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "unit": { "type": "string" },
+        "quantity": { "type": "number" },
+        "category": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "location": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["farmerId", "name", "price", "unit", "quantity"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "An order placed by a buyer",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "buyerId": { "type": "string" },
+        "farmerId": { "type": "string" },
+        "cropId": { "type": "string" },
+        "cropName": { "type": "string" },
+        "quantity": { "type": "number" },
+        "totalPrice": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "paid", "shipping", "delivered", "cancelled"] },
+        "deliveryAddress": { "type": "string" },
+        "logisticsId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["buyerId", "farmerId", "cropId", "quantity", "totalPrice", "status"]
+    },
+    "DeliveryRequest": {
+      "title": "DeliveryRequest",
+      "description": "A request for a logistics officer to deliver an order",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "orderId": { "type": "string" },
+        "requesterId": { "type": "string" },
+        "logisticsId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "in-transit", "completed"] },
+        "pickupLocation": { "type": "string" },
+        "deliveryLocation": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "requesterId", "status"]
+    },
+    "Rating": {
+      "title": "Rating",
+      "description": "A rating given by a buyer to a seller or vice versa",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "fromId": { "type": "string" },
+        "toId": { "type": "string" },
+        "orderId": { "type": "string" },
+        "score": { "type": "number" },
+        "comment": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fromId", "toId", "orderId", "score"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/crops/{cropId}": {
+      "schema": "Crop",
+      "description": "Crop listings"
+    },
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Purchase orders"
+    },
+    "/deliveryRequests/{requestId}": {
+      "schema": "DeliveryRequest",
+      "description": "Logistics delivery requests"
+    },
+    "/ratings/{ratingId}": {
+      "schema": "Rating",
+      "description": "User ratings"
+    }
+  }
+}

@@ -1,0 +1,101 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Fields: uid, email, displayName, role, phoneNumber, location, createdAt, rating, ratingCount
+    //
+    // Collection: crops
+    // Fields: id, farmerId, farmerName, name, description, price, unit, quantity, category, imageUrl, location, createdAt
+    //
+    // Collection: orders
+    // Fields: id, buyerId, farmerId, cropId, cropName, quantity, totalPrice, status, deliveryAddress, logisticsId, createdAt
+    //
+    // Collection: deliveryRequests
+    // Fields: id, orderId, requesterId, logisticsId, status, pickupLocation, deliveryLocation, createdAt
+    //
+    // Collection: ratings
+    // Fields: id, fromId, toId, orderId, score, comment, createdAt
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "goldennwonu@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function hasRole(role) {
+      return isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role']) &&
+             data.uid == request.auth.uid &&
+             data.email is string &&
+             data.role in ['farmer', 'buyer', 'logistics', 'admin'];
+    }
+
+    function isValidCrop(data) {
+      return data.keys().hasAll(['farmerId', 'name', 'price', 'unit', 'quantity']) &&
+             data.farmerId == request.auth.uid &&
+             data.name is string && data.name.size() < 100 &&
+             data.price is number && data.price > 0 &&
+             data.quantity is number && data.quantity >= 0;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['buyerId', 'farmerId', 'cropId', 'quantity', 'totalPrice', 'status']) &&
+             data.buyerId == request.auth.uid &&
+             data.status in ['pending', 'paid', 'shipping', 'delivered', 'cancelled'];
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if (isOwner(userId) || isAdmin()) && isValidUser(request.resource.data);
+    }
+
+    match /crops/{cropId} {
+      allow read: if true;
+      allow create: if hasRole('farmer') && isValidCrop(request.resource.data);
+      allow update: if (isOwner(resource.data.farmerId) || isAdmin()) && isValidCrop(request.resource.data);
+      allow delete: if isOwner(resource.data.farmerId) || isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow read: if isAuthenticated() && (request.auth.uid == resource.data.buyerId || request.auth.uid == resource.data.farmerId || request.auth.uid == resource.data.logisticsId || isAdmin());
+      allow create: if hasRole('buyer') && isValidOrder(request.resource.data);
+      allow update: if isAuthenticated() && (request.auth.uid == resource.data.buyerId || request.auth.uid == resource.data.farmerId || request.auth.uid == resource.data.logisticsId || isAdmin());
+    }
+
+    match /deliveryRequests/{requestId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated();
+    }
+
+    match /ratings/{ratingId} {
+      allow read: if true;
+      allow create: if isAuthenticated();
+    }
+  }
+}
